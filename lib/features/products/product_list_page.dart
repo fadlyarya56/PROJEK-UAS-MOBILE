@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:projek_uas_mobile/core/app_routes.dart';
-import 'package:projek_uas_mobile/core/app_theme.dart';
 import 'package:projek_uas_mobile/core/currency_formatter.dart';
+import 'package:projek_uas_mobile/core/theme_toggle_button.dart';
 import 'package:projek_uas_mobile/features/products/product_controller.dart';
 import 'package:projek_uas_mobile/models/product.dart';
 
@@ -56,10 +56,13 @@ class _ProductListPageState extends State<ProductListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Katalog Produk'),
         actions: [
+          const ThemeToggleButton(),
           IconButton(
             tooltip: 'Scan Barcode',
             icon: const Icon(Icons.qr_code_scanner),
@@ -114,7 +117,7 @@ class _ProductListPageState extends State<ProductListPage> {
                               ? Icons.search_off
                               : Icons.inventory_2_outlined,
                           size: 56,
-                          color: Colors.grey.shade400,
+                          color: colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -127,9 +130,9 @@ class _ProductListPageState extends State<ProductListPage> {
                         Text(
                           isSearching
                               ? 'Coba kata kunci lain atau scan barcode baru.'
-                              : 'Tekan tombol + Tambah untuk mulai mengisi barang.',
+                              : 'Tekan tombol Tambah untuk mulai mengisi barang.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.grey.shade600),
+                          style: TextStyle(color: colorScheme.onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -176,11 +179,13 @@ class _ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final isOutOfStock = product.stock <= 0;
+    final badgeColor = isOutOfStock ? colorScheme.error : colorScheme.primary;
 
     return Card(
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -200,10 +205,10 @@ class _ProductCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       CurrencyFormatter.format(product.price),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.primaryColor,
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.primary,
                       ),
                     ),
                     if (product.barcode != null) ...[
@@ -213,14 +218,14 @@ class _ProductCard extends StatelessWidget {
                           Icon(
                             Icons.qr_code,
                             size: 14,
-                            color: Colors.grey.shade600,
+                            color: colorScheme.onSurfaceVariant,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             product.barcode!,
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.grey.shade600,
+                              color: colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -235,9 +240,7 @@ class _ProductCard extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: isOutOfStock
-                      ? AppTheme.dangerColor.withValues(alpha: 0.1)
-                      : Colors.teal.withValues(alpha: 0.1),
+                  color: badgeColor.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -245,9 +248,7 @@ class _ProductCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: isOutOfStock
-                        ? AppTheme.dangerColor
-                        : AppTheme.primaryColor,
+                    color: badgeColor,
                   ),
                 ),
               ),

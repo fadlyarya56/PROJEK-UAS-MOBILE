@@ -38,6 +38,8 @@ class LarisManisApp extends StatelessWidget {
       title: 'LarisManis',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.dark,
       initialRoute: initialRoute,
       initialBinding: AuthBinding(),
       getPages: AppPages.pages,

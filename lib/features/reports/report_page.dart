@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:projek_uas_mobile/core/app_routes.dart';
 import 'package:projek_uas_mobile/core/app_theme.dart';
 import 'package:projek_uas_mobile/core/currency_formatter.dart';
+import 'package:projek_uas_mobile/core/theme_toggle_button.dart';
 import 'package:projek_uas_mobile/features/auth/auth_controller.dart';
 import 'package:projek_uas_mobile/features/reports/report_controller.dart';
 
@@ -12,10 +13,14 @@ class ReportPage extends GetView<ReportController> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Laporan Harian'),
         actions: [
+          const ThemeToggleButton(),
           IconButton(
             tooltip: 'Pilih Tanggal',
             icon: const Icon(Icons.calendar_today_outlined),
@@ -39,7 +44,12 @@ class ReportPage extends GetView<ReportController> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
-            color: Colors.white,
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              border: Border(
+                bottom: BorderSide(color: Theme.of(context).dividerColor),
+              ),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -47,9 +57,11 @@ class ReportPage extends GetView<ReportController> {
                   () => Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Tanggal Laporan',
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       TextButton.icon(
                         onPressed: () => controller.pickDate(context),
@@ -69,15 +81,20 @@ class ReportPage extends GetView<ReportController> {
                       child: Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: AppTheme.primaryColor.withValues(alpha: 0.08),
+                          color: colorScheme.primary.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: colorScheme.primary.withValues(alpha: 0.3),
+                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Total Omzet',
-                              style: TextStyle(fontSize: 12),
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Obx(
@@ -85,10 +102,9 @@ class ReportPage extends GetView<ReportController> {
                                 CurrencyFormatter.format(
                                   controller.totalRevenue,
                                 ),
-                                style: const TextStyle(
-                                  fontSize: 18,
+                                style: textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.primaryColor,
+                                  color: colorScheme.primary,
                                 ),
                               ),
                             ),
@@ -101,24 +117,32 @@ class ReportPage extends GetView<ReportController> {
                       child: Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: Colors.amber.withValues(alpha: 0.14),
+                          color: AppTheme.secondaryColor.withValues(
+                            alpha: 0.14,
+                          ),
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppTheme.secondaryColor.withValues(
+                              alpha: 0.35,
+                            ),
+                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Total Transaksi',
-                              style: TextStyle(fontSize: 12),
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Obx(
                               () => Text(
                                 '${controller.totalTransactions} Transaksi',
-                                style: TextStyle(
-                                  fontSize: 18,
+                                style: textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.amber.shade900,
+                                  color: AppTheme.secondaryColor,
                                 ),
                               ),
                             ),
@@ -137,7 +161,9 @@ class ReportPage extends GetView<ReportController> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
+                      color: colorScheme.surfaceContainerHighest.withValues(
+                        alpha: 0.45,
+                      ),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
@@ -151,9 +177,8 @@ class ReportPage extends GetView<ReportController> {
                         Expanded(
                           child: Text(
                             'Barang terlaris: ${controller.topSellingLabel}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
+                            style: textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -164,15 +189,28 @@ class ReportPage extends GetView<ReportController> {
               ],
             ),
           ),
-          const SizedBox(height: 8),
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
                 return const Center(child: CircularProgressIndicator());
               }
               if (controller.sales.isEmpty) {
-                return const Center(
-                  child: Text('Belum ada transaksi pada tanggal ini.'),
+                return Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.receipt_long_outlined,
+                        size: 48,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Belum ada transaksi pada tanggal ini.',
+                        style: TextStyle(color: colorScheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
                 );
               }
               return ListView.separated(
@@ -193,11 +231,12 @@ class ReportPage extends GetView<ReportController> {
                         arguments: <String, dynamic>{'saleId': sale.id},
                       ),
                       leading: CircleAvatar(
-                        backgroundColor:
-                            AppTheme.primaryColor.withValues(alpha: 0.1),
-                        child: const Icon(
+                        backgroundColor: colorScheme.primary.withValues(
+                          alpha: 0.14,
+                        ),
+                        child: Icon(
                           Icons.receipt_long,
-                          color: AppTheme.primaryColor,
+                          color: colorScheme.primary,
                         ),
                       ),
                       title: Text(
@@ -206,13 +245,16 @@ class ReportPage extends GetView<ReportController> {
                       ),
                       subtitle: Text(
                         'Jam $timeOnly • Bayar: ${CurrencyFormatter.format(sale.paid)} • Kembali: ${CurrencyFormatter.format(sale.changeAmount)}',
-                        style: const TextStyle(fontSize: 12),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       trailing: Text(
                         CurrencyFormatter.format(sale.total),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryColor,
+                          color: colorScheme.primary,
                         ),
                       ),
                     ),

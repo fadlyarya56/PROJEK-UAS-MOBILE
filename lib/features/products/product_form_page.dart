@@ -257,12 +257,12 @@ class _ProductFormPageState extends State<ProductFormPage> {
             ElevatedButton(
               onPressed: _isSaving ? null : _save,
               child: _isSaving
-                  ? const SizedBox(
+                  ? SizedBox(
                       height: 20,
                       width: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onPrimary,
                       ),
                     )
                   : Text(widget.isEditing ? 'Simpan Perubahan' : 'Simpan Produk'),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:projek_uas_mobile/core/currency_formatter.dart';
+import 'package:projek_uas_mobile/core/theme_toggle_button.dart';
 import 'package:projek_uas_mobile/features/receipt/receipt_controller.dart';
 
 /// Halaman struk transaksi dan tombol bagikan PDF (F5).
@@ -10,7 +11,10 @@ class ReceiptPage extends GetView<ReceiptController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Struk Transaksi')),
+      appBar: AppBar(
+        title: const Text('Struk Transaksi'),
+        actions: const [ThemeToggleButton()],
+      ),
       body: Obx(() {
         if (controller.isLoading.value) {
           return const Center(child: CircularProgressIndicator());
