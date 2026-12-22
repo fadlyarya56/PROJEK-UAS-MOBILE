@@ -17,7 +17,7 @@ class DatabaseHelper {
   Database? _database;
 
   static const String _databaseName = 'kasir_warung.db';
-  static const int _databaseVersion = 1;
+  static const int _databaseVersion = 2;
 
   /// Mengembalikan instance [Database] yang sudah terbuka.
   Future<Database> get database async {
@@ -37,6 +37,7 @@ class DatabaseHelper {
         await db.execute('PRAGMA foreign_keys = ON');
       },
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
   }
 
@@ -44,6 +45,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE products (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        remote_id TEXT,
         barcode TEXT,
         name TEXT NOT NULL,
         price INTEGER NOT NULL,
@@ -82,6 +84,12 @@ class DatabaseHelper {
         FOREIGN KEY (product_id) REFERENCES products(id)
       )
     ''');
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('ALTER TABLE products ADD COLUMN remote_id TEXT');
+    }
   }
 
   /// Menutup koneksi database (berguna saat teardown di unit test).

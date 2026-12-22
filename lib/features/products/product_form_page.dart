@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
+import 'package:get/get.dart';
+import 'package:projek_uas_mobile/core/app_routes.dart';
 import 'package:projek_uas_mobile/core/app_theme.dart';
-import 'package:projek_uas_mobile/features/scanner/scanner_page.dart';
+import 'package:projek_uas_mobile/features/products/product_controller.dart';
 import 'package:projek_uas_mobile/models/product.dart';
-import 'package:projek_uas_mobile/providers/product_provider.dart';
 
 /// Halaman tambah atau ubah data produk.
 class ProductFormPage extends StatefulWidget {
@@ -32,12 +32,14 @@ class _ProductFormPageState extends State<ProductFormPage> {
   late final TextEditingController _priceController;
   late final TextEditingController _stockController;
   late final TextEditingController _barcodeController;
+  late final ProductController _controller;
 
   bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
+    _controller = Get.find<ProductController>();
     final product = widget.product;
     _nameController = TextEditingController(text: product?.name ?? '');
     _priceController = TextEditingController(
@@ -61,10 +63,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
   }
 
   Future<void> _scanBarcode() async {
-    final scannedCode = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const ScannerPage()),
-    );
-    if (scannedCode != null && scannedCode.isNotEmpty && mounted) {
+    final scannedCode = await Get.toNamed<dynamic>(AppRoutes.scanner);
+    if (scannedCode is String && scannedCode.isNotEmpty && mounted) {
       setState(() {
         _barcodeController.text = scannedCode;
       });
@@ -75,7 +75,6 @@ class _ProductFormPageState extends State<ProductFormPage> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isSaving = true);
-    final provider = context.read<ProductProvider>();
 
     final name = _nameController.text.trim();
     final price = int.parse(_priceController.text.trim());
@@ -91,7 +90,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
         barcode: barcode,
         clearBarcode: barcode == null,
       );
-      success = await provider.updateProduct(updated);
+      success = await _controller.updateProduct(updated);
     } else {
       final created = Product(
         name: name,
@@ -99,16 +98,17 @@ class _ProductFormPageState extends State<ProductFormPage> {
         stock: stock,
         barcode: barcode,
       );
-      success = await provider.addProduct(created);
+      success = await _controller.addProduct(created);
     }
 
     if (!mounted) return;
     setState(() => _isSaving = false);
 
     if (success) {
-      Navigator.of(context).pop(true);
+      Get.back(result: true);
     } else {
-      final message = provider.errorMessage ?? 'Gagal menyimpan produk.';
+      final message =
+          _controller.errorMessage.value ?? 'Gagal menyimpan produk.';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(message),
@@ -144,18 +144,18 @@ class _ProductFormPageState extends State<ProductFormPage> {
     if (confirmed != true || !mounted) return;
 
     setState(() => _isSaving = true);
-    final provider = context.read<ProductProvider>();
-    final success = await provider.deleteProduct(product!.id!);
+    final success = await _controller.deleteProduct(product!.id!);
 
     if (!mounted) return;
     setState(() => _isSaving = false);
 
     if (success) {
-      Navigator.of(context).pop(true);
+      Get.back(result: true);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(provider.errorMessage ?? 'Gagal menghapus produk.'),
+          content:
+              Text(_controller.errorMessage.value ?? 'Gagal menghapus produk.'),
           backgroundColor: AppTheme.dangerColor,
         ),
       );

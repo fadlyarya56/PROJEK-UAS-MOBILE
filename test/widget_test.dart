@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 import 'package:projek_uas_mobile/core/currency_formatter.dart';
+import 'package:projek_uas_mobile/features/products/product_controller.dart';
 import 'package:projek_uas_mobile/features/products/product_list_page.dart';
 import 'package:projek_uas_mobile/models/product.dart';
-import 'package:projek_uas_mobile/providers/product_provider.dart';
 import 'package:projek_uas_mobile/repositories/product_repository.dart';
-import 'package:provider/provider.dart';
 
 class _FakeProductRepository extends ProductRepository {
   final List<Product> _items = [
@@ -30,22 +29,30 @@ class _FakeProductRepository extends ProductRepository {
         )
         .toList();
   }
+
+  @override
+  Future<void> syncWithRemote() async {}
 }
 
 void main() {
+  tearDown(() {
+    Get.reset();
+  });
+
   test('CurrencyFormatter memformat integer rupiah dengan benar', () {
     expect(CurrencyFormatter.format(15000), contains('15.000'));
   });
 
-  testWidgets('ProductListPage menampilkan daftar produk', (tester) async {
-    final provider = ProductProvider(repository: _FakeProductRepository());
+  testWidgets('ProductListPage menampilkan daftar produk dengan GetX', (
+    tester,
+  ) async {
+    Get.put<ProductController>(
+      ProductController(repository: _FakeProductRepository()),
+    );
 
     await tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: provider,
-        child: const MaterialApp(
-          home: ProductListPage(),
-        ),
+      const GetMaterialApp(
+        home: ProductListPage(),
       ),
     );
 

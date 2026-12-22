@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 /// Halaman pemindai barcode menggunakan kamera perangkat.
 ///
-/// Mengembalikan kode barcode (`String`) melalui `Navigator.pop(context, code)`
-/// saat barcode berhasil terbaca, atau `null` jika pengguna membatalkan.
+/// Mengembalikan kode barcode (`String`) melalui `Get.back(result: code)` /
+/// `Navigator.pop(context, code)` saat berhasil terbaca.
 class ScannerPage extends StatefulWidget {
   const ScannerPage({super.key});
 
@@ -32,7 +33,7 @@ class _ScannerPageState extends State<ScannerPage> {
       final code = barcode.rawValue?.trim();
       if (code != null && code.isNotEmpty) {
         _hasPopped = true;
-        Navigator.of(context).pop(code);
+        Get.back(result: code);
         return;
       }
     }
@@ -160,7 +161,7 @@ class _CameraErrorView extends StatelessWidget {
                 foregroundColor: Colors.white,
                 side: const BorderSide(color: Colors.white54),
               ),
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () => Get.back<void>(),
               icon: const Icon(Icons.arrow_back),
               label: const Text('Kembali'),
             ),

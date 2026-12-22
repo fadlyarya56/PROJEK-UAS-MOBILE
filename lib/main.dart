@@ -1,30 +1,34 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:get/get.dart';
+import 'package:projek_uas_mobile/core/app_routes.dart';
 import 'package:projek_uas_mobile/core/app_theme.dart';
+import 'package:projek_uas_mobile/features/products/product_binding.dart';
 import 'package:projek_uas_mobile/features/products/product_list_page.dart';
-import 'package:projek_uas_mobile/providers/product_provider.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp();
+  } catch (_) {
+    // Tetap jalankan mode offline SQLite jika Firebase belum dikonfigurasi.
+  }
   runApp(const KasirWarungApp());
 }
 
-/// Aplikasi utama Kasir Warung.
+/// Aplikasi utama Kasir Warung dengan GetX (controller, binding, route).
 class KasirWarungApp extends StatelessWidget {
   const KasirWarungApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => ProductProvider()),
-      ],
-      child: MaterialApp(
-        title: 'Kasir Warung',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        home: const MainShell(),
-      ),
+    return GetMaterialApp(
+      title: 'Kasir Warung',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      initialRoute: AppRoutes.home,
+      initialBinding: ProductBinding(),
+      getPages: AppPages.pages,
     );
   }
 }

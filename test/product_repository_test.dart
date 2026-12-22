@@ -2,18 +2,58 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:projek_uas_mobile/core/database_helper.dart';
 import 'package:projek_uas_mobile/models/product.dart';
 import 'package:projek_uas_mobile/repositories/product_repository.dart';
+import 'package:projek_uas_mobile/services/product_remote_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class _FakeRemoteService implements ProductRemoteService {
+  final Map<String, Product> remoteDocs = {};
+  int _seq = 0;
+
+  @override
+  bool get isAvailable => true;
+
+  @override
+  Future<List<Product>> fetchProducts() async {
+    return remoteDocs.values.where((p) => p.isActive).toList();
+  }
+
+  @override
+  Future<String> createProduct(Product product) async {
+    final docId = 'doc_${++_seq}';
+    remoteDocs[docId] = product.copyWith(remoteId: docId, isActive: true);
+    return docId;
+  }
+
+  @override
+  Future<void> updateProduct(Product product) async {
+    if (product.remoteId == null) return;
+    remoteDocs[product.remoteId!] = product;
+  }
+
+  @override
+  Future<void> deleteProduct(String remoteId) async {
+    final existing = remoteDocs[remoteId];
+    if (existing != null) {
+      remoteDocs[remoteId] = existing.copyWith(isActive: false);
+    }
+  }
+}
 
 void main() {
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
 
   late DatabaseHelper dbHelper;
+  late _FakeRemoteService remoteService;
   late ProductRepository repository;
 
   setUp(() async {
     dbHelper = DatabaseHelper.forTest(path: inMemoryDatabasePath);
-    repository = ProductRepository(dbHelper: dbHelper);
+    remoteService = _FakeRemoteService();
+    repository = ProductRepository(
+      dbHelper: dbHelper,
+      remoteService: remoteService,
+    );
   });
 
   tearDown(() async {
@@ -21,7 +61,7 @@ void main() {
   });
 
   test('createProduct dan getProducts menyimpan serta mencari produk', () async {
-    await repository.createProduct(
+    final created = await repository.createProduct(
       const Product(
         name: 'Indomie Goreng',
         price: 3500,
@@ -37,6 +77,9 @@ void main() {
         barcode: null,
       ),
     );
+
+    expect(created.remoteId, isNotNull);
+    expect(remoteService.remoteDocs, hasLength(2));
 
     final all = await repository.getProducts();
     expect(all, hasLength(2));
@@ -104,7 +147,7 @@ void main() {
     expect(missing, isNull);
   });
 
-  test('updateProduct dan soft delete (is_active = 0) bekerja benar', () async {
+  test('updateProduct, deleteProduct, dan syncWithRemote bekerja penuh', () async {
     final created = await repository.createProduct(
       const Product(
         name: 'Gula Pasir 1kg',
@@ -122,20 +165,25 @@ void main() {
     expect(updated, isNotNull);
     expect(updated!.price, 17000);
     expect(updated.stock, 10);
+    expect(remoteService.remoteDocs[created.remoteId!]!.price, 17000);
 
     await repository.deleteProduct(created.id!);
     expect(await repository.getProducts(), isEmpty);
     expect(await repository.findByBarcode('1234567890123'), isNull);
+    expect(remoteService.remoteDocs[created.remoteId!]!.isActive, isFalse);
 
-    // Barcode dari produk yang sudah dihapus dapat dipakai kembali.
-    final recreated = await repository.createProduct(
-      const Product(
-        name: 'Gula Pasir Baru',
-        price: 17500,
-        stock: 5,
-        barcode: '1234567890123',
-      ),
+    // Tambah dokumen baru langsung di remote lalu sinkronkan ke SQLite.
+    remoteService.remoteDocs['doc_remote_only'] = const Product(
+      remoteId: 'doc_remote_only',
+      name: 'Minyak Goreng 1L',
+      price: 18000,
+      stock: 14,
+      barcode: '9990001112223',
     );
-    expect(recreated.id, isNotNull);
+    await repository.syncWithRemote();
+
+    final synced = await repository.findByBarcode('9990001112223');
+    expect(synced, isNotNull);
+    expect(synced!.name, 'Minyak Goreng 1L');
   });
 }

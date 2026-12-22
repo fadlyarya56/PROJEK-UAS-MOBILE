@@ -1,5 +1,6 @@
 import 'package:projek_uas_mobile/core/database_helper.dart';
 import 'package:projek_uas_mobile/models/product.dart';
+import 'package:projek_uas_mobile/services/product_remote_service.dart';
 
 /// Exception saat barcode yang dimasukkan sudah dipakai produk aktif lain.
 class DuplicateBarcodeException implements Exception {
@@ -11,14 +12,18 @@ class DuplicateBarcodeException implements Exception {
   String toString() => 'Barcode "$barcode" sudah digunakan oleh produk lain.';
 }
 
-/// Repository untuk operasi CRUD dan pencarian produk di SQLite.
+/// Repository offline-first untuk CRUD produk (SQLite lokal + sinkron Firestore).
 class ProductRepository {
-  ProductRepository({DatabaseHelper? dbHelper})
-      : _dbHelper = dbHelper ?? DatabaseHelper.instance;
+  ProductRepository({
+    DatabaseHelper? dbHelper,
+    ProductRemoteService? remoteService,
+  })  : _dbHelper = dbHelper ?? DatabaseHelper.instance,
+        _remoteService = remoteService ?? FirestoreProductService();
 
   final DatabaseHelper _dbHelper;
+  final ProductRemoteService _remoteService;
 
-  /// Mengambil daftar produk aktif, opsional difilter berdasarkan nama atau barcode.
+  /// Mengambil daftar produk aktif dari SQLite, opsional difilter nama/barcode.
   Future<List<Product>> getProducts({String? query}) async {
     final db = await _dbHelper.database;
     final trimmed = query?.trim() ?? '';
@@ -60,7 +65,7 @@ class ProductRepository {
     return Product.fromMap(rows.first);
   }
 
-  /// Menambahkan produk baru dan mengembalikan objek [Product] beserta `id`.
+  /// Menambahkan produk ke SQLite lalu menyinkronkan ke Firestore jika tersedia.
   Future<Product> createProduct(Product product) async {
     final db = await _dbHelper.database;
     final normalizedBarcode = Product.normalizeBarcode(product.barcode);
@@ -69,23 +74,35 @@ class ProductRepository {
       await _ensureBarcodeUnique(normalizedBarcode);
     }
 
-    final data = product.copyWith(
-      barcode: normalizedBarcode,
-      clearBarcode: normalizedBarcode == null,
-      isActive: true,
-    ).toMap()
-      ..remove('id');
-
-    final id = await db.insert('products', data);
-    return product.copyWith(
-      id: id,
+    var saved = product.copyWith(
       barcode: normalizedBarcode,
       clearBarcode: normalizedBarcode == null,
       isActive: true,
     );
+
+    final data = saved.toMap()..remove('id');
+    final id = await db.insert('products', data);
+    saved = saved.copyWith(id: id);
+
+    if (_remoteService.isAvailable) {
+      try {
+        final remoteId = await _remoteService.createProduct(saved);
+        await db.update(
+          'products',
+          {'remote_id': remoteId},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        saved = saved.copyWith(remoteId: remoteId);
+      } catch (_) {
+        // Tetap simpan lokal meski sedang offline / gagal kirim ke Firestore.
+      }
+    }
+
+    return saved;
   }
 
-  /// Memperbarui data produk yang sudah ada.
+  /// Memperbarui produk di SQLite lalu menyinkronkan ke Firestore jika tersedia.
   Future<void> updateProduct(Product product) async {
     if (product.id == null) {
       throw ArgumentError('ID produk wajib ada untuk memperbarui data.');
@@ -98,29 +115,113 @@ class ProductRepository {
       await _ensureBarcodeUnique(normalizedBarcode, excludeId: product.id);
     }
 
-    final data = product.copyWith(
+    final updated = product.copyWith(
       barcode: normalizedBarcode,
       clearBarcode: normalizedBarcode == null,
-    ).toMap()
-      ..remove('id');
+    );
 
+    final data = updated.toMap()..remove('id');
     await db.update(
       'products',
       data,
       where: 'id = ?',
-      whereArgs: [product.id],
+      whereArgs: [updated.id],
     );
+
+    if (_remoteService.isAvailable) {
+      try {
+        if (updated.remoteId != null) {
+          await _remoteService.updateProduct(updated);
+        } else {
+          final remoteId = await _remoteService.createProduct(updated);
+          await db.update(
+            'products',
+            {'remote_id': remoteId},
+            where: 'id = ?',
+            whereArgs: [updated.id],
+          );
+        }
+      } catch (_) {
+        // Abaikan kegagalan jaringan agar operasi lokal tetap sukses.
+      }
+    }
   }
 
-  /// Menghapus produk secara lunak dengan mengubah `is_active` menjadi `0`.
+  /// Menghapus produk secara lunak (`is_active = 0`) di SQLite dan Firestore.
   Future<void> deleteProduct(int id) async {
     final db = await _dbHelper.database;
+    final rows = await db.query(
+      'products',
+      columns: ['remote_id'],
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    final remoteId =
+        rows.isNotEmpty ? rows.first['remote_id'] as String? : null;
+
     await db.update(
       'products',
       {'is_active': 0},
       where: 'id = ?',
       whereArgs: [id],
     );
+
+    if (_remoteService.isAvailable && remoteId != null) {
+      try {
+        await _remoteService.deleteProduct(remoteId);
+      } catch (_) {
+        // Abaikan kegagalan jaringan agar hapus lokal tetap sukses.
+      }
+    }
+  }
+
+  /// Menyinkronkan data produk antara Firestore dan SQLite lokal.
+  Future<void> syncWithRemote() async {
+    if (!_remoteService.isAvailable) return;
+
+    final db = await _dbHelper.database;
+
+    // 1. Unggah produk lokal yang belum punya remote_id.
+    final unsyncedRows = await db.query(
+      'products',
+      where: 'is_active = 1 AND remote_id IS NULL',
+    );
+    for (final row in unsyncedRows) {
+      final localProduct = Product.fromMap(row);
+      final remoteId = await _remoteService.createProduct(localProduct);
+      await db.update(
+        'products',
+        {'remote_id': remoteId},
+        where: 'id = ?',
+        whereArgs: [localProduct.id],
+      );
+    }
+
+    // 2. Tarik produk aktif dari Firestore ke SQLite.
+    final remoteProducts = await _remoteService.fetchProducts();
+    for (final remote in remoteProducts) {
+      if (remote.remoteId == null) continue;
+      final existing = await db.query(
+        'products',
+        columns: ['id'],
+        where: 'remote_id = ?',
+        whereArgs: [remote.remoteId],
+        limit: 1,
+      );
+
+      final data = remote.toMap()..remove('id');
+      if (existing.isEmpty) {
+        await db.insert('products', data);
+      } else {
+        await db.update(
+          'products',
+          data,
+          where: 'id = ?',
+          whereArgs: [existing.first['id']],
+        );
+      }
+    }
   }
 
   Future<void> _ensureBarcodeUnique(String barcode, {int? excludeId}) async {

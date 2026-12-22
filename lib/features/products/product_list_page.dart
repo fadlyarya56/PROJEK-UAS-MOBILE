@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:get/get.dart';
+import 'package:projek_uas_mobile/core/app_routes.dart';
 import 'package:projek_uas_mobile/core/app_theme.dart';
 import 'package:projek_uas_mobile/core/currency_formatter.dart';
-import 'package:projek_uas_mobile/features/products/product_form_page.dart';
-import 'package:projek_uas_mobile/features/scanner/scanner_page.dart';
+import 'package:projek_uas_mobile/features/products/product_controller.dart';
 import 'package:projek_uas_mobile/models/product.dart';
-import 'package:projek_uas_mobile/providers/product_provider.dart';
 
 /// Halaman daftar dan pencarian katalog produk (Tab Produk - F1).
 class ProductListPage extends StatefulWidget {
@@ -17,15 +16,12 @@ class ProductListPage extends StatefulWidget {
 
 class _ProductListPageState extends State<ProductListPage> {
   final TextEditingController _searchController = TextEditingController();
+  late final ProductController _controller;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<ProductProvider>().loadProducts();
-      }
-    });
+    _controller = Get.find<ProductController>();
   }
 
   @override
@@ -35,23 +31,20 @@ class _ProductListPageState extends State<ProductListPage> {
   }
 
   Future<void> _openForm({Product? product, String? initialBarcode}) async {
-    await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => ProductFormPage(
-          product: product,
-          initialBarcode: initialBarcode,
-        ),
-      ),
+    await Get.toNamed(
+      AppRoutes.productForm,
+      arguments: <String, dynamic>{
+        'product': product,
+        'initialBarcode': initialBarcode,
+      },
     );
   }
 
   Future<void> _scanAndFindOrCreate() async {
-    final code = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const ScannerPage()),
-    );
-    if (code == null || code.isEmpty || !mounted) return;
+    final code = await Get.toNamed<dynamic>(AppRoutes.scanner);
+    if (code is! String || code.isEmpty || !mounted) return;
 
-    final existing = await context.read<ProductProvider>().findByBarcode(code);
+    final existing = await _controller.findByBarcode(code);
     if (!mounted) return;
 
     if (existing != null) {
@@ -82,7 +75,7 @@ class _ProductListPageState extends State<ProductListPage> {
               controller: _searchController,
               onChanged: (value) {
                 setState(() {});
-                context.read<ProductProvider>().loadProducts(query: value);
+                _controller.loadProducts(query: value);
               },
               decoration: InputDecoration(
                 hintText: 'Cari nama atau barcode...',
@@ -93,10 +86,8 @@ class _ProductListPageState extends State<ProductListPage> {
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _searchController.clear();
-                          context
-                              .read<ProductProvider>()
-                              .loadProducts(query: '');
                           setState(() {});
+                          _controller.loadProducts(query: '');
                         },
                       )
                     : null,
@@ -104,65 +95,64 @@ class _ProductListPageState extends State<ProductListPage> {
             ),
           ),
           Expanded(
-            child: Consumer<ProductProvider>(
-              builder: (context, provider, _) {
-                if (provider.isLoading && provider.products.isEmpty) {
-                  return const Center(child: CircularProgressIndicator());
-                }
+            child: Obx(() {
+              if (_controller.isLoading.value && _controller.products.isEmpty) {
+                return const Center(child: CircularProgressIndicator());
+              }
 
-                if (provider.products.isEmpty) {
-                  final isSearching = provider.searchQuery.trim().isNotEmpty;
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isSearching
-                                ? Icons.search_off
-                                : Icons.inventory_2_outlined,
-                            size: 56,
-                            color: Colors.grey.shade400,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            isSearching
-                                ? 'Produk tidak ditemukan'
-                                : 'Belum ada produk di katalog',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            isSearching
-                                ? 'Coba kata kunci lain atau scan barcode baru.'
-                                : 'Tekan tombol + Tambah untuk mulai mengisi barang.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.grey.shade600),
-                          ),
-                        ],
-                      ),
+              if (_controller.products.isEmpty) {
+                final isSearching =
+                    _controller.searchQuery.value.trim().isNotEmpty;
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isSearching
+                              ? Icons.search_off
+                              : Icons.inventory_2_outlined,
+                          size: 56,
+                          color: Colors.grey.shade400,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          isSearching
+                              ? 'Produk tidak ditemukan'
+                              : 'Belum ada produk di katalog',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          isSearching
+                              ? 'Coba kata kunci lain atau scan barcode baru.'
+                              : 'Tekan tombol + Tambah untuk mulai mengisi barang.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey.shade600),
+                        ),
+                      ],
                     ),
-                  );
-                }
-
-                return RefreshIndicator(
-                  onRefresh: () => provider.loadProducts(),
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
-                    itemCount: provider.products.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
-                      final product = provider.products[index];
-                      return _ProductCard(
-                        product: product,
-                        onTap: () => _openForm(product: product),
-                      );
-                    },
                   ),
                 );
-              },
-            ),
+              }
+
+              return RefreshIndicator(
+                onRefresh: () => _controller.loadProducts(syncRemote: true),
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                  itemCount: _controller.products.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final product = _controller.products[index];
+                    return _ProductCard(
+                      product: product,
+                      onTap: () => _openForm(product: product),
+                    );
+                  },
+                ),
+              );
+            }),
           ),
         ],
       ),
