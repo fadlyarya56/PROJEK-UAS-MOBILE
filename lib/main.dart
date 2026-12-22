@@ -1,33 +1,45 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:projek_uas_mobile/core/app_routes.dart';
 import 'package:projek_uas_mobile/core/app_theme.dart';
-import 'package:projek_uas_mobile/features/products/product_binding.dart';
+import 'package:projek_uas_mobile/features/auth/auth_binding.dart';
+import 'package:projek_uas_mobile/features/cashier/cashier_page.dart';
 import 'package:projek_uas_mobile/features/products/product_list_page.dart';
+import 'package:projek_uas_mobile/features/reports/report_page.dart';
+import 'package:projek_uas_mobile/firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  var initialRoute = AppRoutes.login;
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    if (FirebaseAuth.instance.currentUser != null) {
+      initialRoute = AppRoutes.home;
+    }
   } catch (_) {
-    // Tetap jalankan mode offline SQLite jika Firebase belum dikonfigurasi.
+    // Tetap jalankan mode offline SQLite jika Firebase gagal diinisialisasi.
   }
-  runApp(const KasirWarungApp());
+  runApp(LarisManisApp(initialRoute: initialRoute));
 }
 
-/// Aplikasi utama Kasir Warung dengan GetX (controller, binding, route).
-class KasirWarungApp extends StatelessWidget {
-  const KasirWarungApp({super.key});
+/// Aplikasi utama LarisManis dengan GetX (controller, binding, route).
+class LarisManisApp extends StatelessWidget {
+  const LarisManisApp({super.key, this.initialRoute = AppRoutes.login});
+
+  final String initialRoute;
 
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
-      title: 'Kasir Warung',
+      title: 'LarisManis',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      initialRoute: AppRoutes.home,
-      initialBinding: ProductBinding(),
+      initialRoute: initialRoute,
+      initialBinding: AuthBinding(),
       getPages: AppPages.pages,
     );
   }
@@ -35,7 +47,7 @@ class KasirWarungApp extends StatelessWidget {
 
 /// Kerangka navigasi tiga tab: Kasir, Produk, dan Laporan.
 class MainShell extends StatefulWidget {
-  const MainShell({super.key, this.initialIndex = 1});
+  const MainShell({super.key, this.initialIndex = 0});
 
   final int initialIndex;
 
@@ -47,17 +59,9 @@ class _MainShellState extends State<MainShell> {
   late int _currentIndex = widget.initialIndex;
 
   static const List<Widget> _pages = [
-    _PlaceholderTab(
-      title: 'Kasir',
-      subtitle: 'Dikerjakan oleh Anggota 2 (F3 & F4).',
-      icon: Icons.point_of_sale,
-    ),
+    CashierPage(),
     ProductListPage(),
-    _PlaceholderTab(
-      title: 'Laporan',
-      subtitle: 'Dikerjakan oleh Anggota 3 (F5 & F6).',
-      icon: Icons.bar_chart,
-    ),
+    ReportPage(),
   ];
 
   @override
@@ -89,47 +93,6 @@ class _MainShellState extends State<MainShell> {
             label: 'Laporan',
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _PlaceholderTab extends StatelessWidget {
-  const _PlaceholderTab({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 56, color: Colors.grey.shade400),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade600),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -182,7 +182,6 @@ class ProductRepository {
 
     final db = await _dbHelper.database;
 
-    // 1. Unggah produk lokal yang belum punya remote_id.
     final unsyncedRows = await db.query(
       'products',
       where: 'is_active = 1 AND remote_id IS NULL',
@@ -198,7 +197,6 @@ class ProductRepository {
       );
     }
 
-    // 2. Tarik produk aktif dari Firestore ke SQLite.
     final remoteProducts = await _remoteService.fetchProducts();
     for (final remote in remoteProducts) {
       if (remote.remoteId == null) continue;

@@ -1,7 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-/// Pengelola koneksi dan skema SQLite lokal untuk aplikasi Kasir Warung.
+/// Pengelola koneksi dan skema SQLite lokal untuk aplikasi LarisManis.
 ///
 /// Menyediakan tabel `products`, `sales`, dan `sale_items` sesuai PRD.
 class DatabaseHelper {
@@ -54,8 +54,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Barcode boleh NULL (banyak produk tanpa barcode), tetapi harus unik
-    // di antara produk aktif jika diisi.
     await db.execute('''
       CREATE UNIQUE INDEX idx_products_active_barcode
       ON products(barcode)

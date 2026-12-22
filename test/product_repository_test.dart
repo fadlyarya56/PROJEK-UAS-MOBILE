@@ -172,7 +172,6 @@ void main() {
     expect(await repository.findByBarcode('1234567890123'), isNull);
     expect(remoteService.remoteDocs[created.remoteId!]!.isActive, isFalse);
 
-    // Tambah dokumen baru langsung di remote lalu sinkronkan ke SQLite.
     remoteService.remoteDocs['doc_remote_only'] = const Product(
       remoteId: 'doc_remote_only',
       name: 'Minyak Goreng 1L',

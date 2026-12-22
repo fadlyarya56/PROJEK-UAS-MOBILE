@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Tema dasar aplikasi Kasir Warung menggunakan Material 3.
+/// Tema dasar aplikasi LarisManis menggunakan Material 3.
 class AppTheme {
   AppTheme._();
 

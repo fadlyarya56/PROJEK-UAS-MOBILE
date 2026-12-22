@@ -13,9 +13,6 @@ abstract class ProductRemoteService {
 }
 
 /// Implementasi [ProductRemoteService] menggunakan Cloud Firestore.
-///
-/// Secara otomatis nonaktif jika Firebase belum diinisialisasi agar fitur
-/// offline SQLite tetap berjalan tanpa crash.
 class FirestoreProductService implements ProductRemoteService {
   FirestoreProductService([this._firestore]);
 
