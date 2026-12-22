@@ -1,4 +1,4 @@
-name: simple_cashier
+name: projek_uas_mobile
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -30,11 +30,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  get: ^4.6.6          # State management, routing, binding
-  sqflite: ^2.3.3      # Database lokal (SQLite)
-  sqflite_common_ffi_web: ^0.4.5+4
-  path: ^1.9.0         # Helper path untuk SQLite
-  intl: ^0.19.0        # Format Rupiah & tanggal
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
