@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "863458692321",
+    "project_id": "mobilelarisuas",
+    "storage_bucket": "mobilelarisuas.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:863458692321:android:fdc37f34c22744dfe97ba0",
+        "android_client_info": {
+          "package_name": "com.example.projek_uas_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBI_2pVn0z1m5FQM-N9AfNlP6GeyB411Lw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

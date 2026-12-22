@@ -1,30 +1,65 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:projek_uas_mobile/core/currency_formatter.dart';
+import 'package:projek_uas_mobile/features/products/product_controller.dart';
+import 'package:projek_uas_mobile/features/products/product_list_page.dart';
+import 'package:projek_uas_mobile/models/product.dart';
+import 'package:projek_uas_mobile/repositories/product_repository.dart';
 
-import 'package:projek_uas_mobile/main.dart';
+class _FakeProductRepository extends ProductRepository {
+  final List<Product> _items = [
+    const Product(
+      id: 1,
+      name: 'Indomie Goreng',
+      price: 3500,
+      stock: 20,
+      barcode: '8998866200012',
+    ),
+  ];
+
+  @override
+  Future<List<Product>> getProducts({String? query}) async {
+    final q = query?.trim().toLowerCase() ?? '';
+    if (q.isEmpty) return List.of(_items);
+    return _items
+        .where(
+          (p) =>
+              p.name.toLowerCase().contains(q) ||
+              (p.barcode?.toLowerCase().contains(q) ?? false),
+        )
+        .toList();
+  }
+
+  @override
+  Future<void> syncWithRemote() async {}
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  tearDown(() {
+    Get.reset();
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('CurrencyFormatter memformat integer rupiah dengan benar', () {
+    expect(CurrencyFormatter.format(15000), contains('15.000'));
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('ProductListPage menampilkan daftar produk dengan GetX', (
+    tester,
+  ) async {
+    Get.put<ProductController>(
+      ProductController(repository: _FakeProductRepository()),
+    );
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.pumpWidget(
+      const GetMaterialApp(
+        home: ProductListPage(),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(find.text('Katalog Produk'), findsOneWidget);
+    expect(find.text('Indomie Goreng'), findsOneWidget);
+    expect(find.text('Stok: 20'), findsOneWidget);
   });
 }
